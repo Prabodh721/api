@@ -6,6 +6,20 @@ import type {
   SourceFileEntry,
   UserStatusResponse,
 } from "../types/rateLimit";
+import {
+  localGetMonitorData,
+  localGetUserStatus,
+  localResetRateLimitData,
+  localSendApiDataRequest,
+} from "./localRateLimiterFallback";
+
+function isMissingBackendEndpoint(response: Response): boolean {
+  if (response.status === 404) {
+    return true;
+  }
+  const contentType = response.headers.get("Content-Type") ?? "";
+  return !response.ok && !contentType.includes("application/json");
+}
 
 export async function sendApiDataRequest(options: {
   userId?: string;
@@ -24,7 +38,12 @@ export async function sendApiDataRequest(options: {
     headers,
     cache: "no-store",
   });
-  const latencyMs = Math.round(performance.now() - start);
+  const latencyMs = Math.max(1, Math.round(performance.now() - start));
+
+  if (isMissingBackendEndpoint(response)) {
+    return localSendApiDataRequest({ ...options, latencyMs });
+  }
+
   const body = (await response.json()) as ApiDataPayload;
 
   return {
@@ -60,6 +79,9 @@ export async function fetchUserStatus(userId: string): Promise<UserStatusRespons
   const response = await fetch(`/api/status?${params.toString()}`, {
     cache: "no-store",
   });
+  if (isMissingBackendEndpoint(response)) {
+    return localGetUserStatus(userId);
+  }
   if (!response.ok) {
     throw new Error(`Failed to fetch user status (${response.status})`);
   }
@@ -68,6 +90,9 @@ export async function fetchUserStatus(userId: string): Promise<UserStatusRespons
 
 export async function fetchMonitorData(): Promise<MonitorResponse> {
   const response = await fetch("/api/monitor", { cache: "no-store" });
+  if (isMissingBackendEndpoint(response)) {
+    return localGetMonitorData();
+  }
   if (!response.ok) {
     throw new Error(`Failed to fetch monitor data (${response.status})`);
   }
@@ -79,6 +104,10 @@ export async function resetRateLimitData(): Promise<void> {
     method: "POST",
     cache: "no-store",
   });
+  if (isMissingBackendEndpoint(response)) {
+    localResetRateLimitData();
+    return;
+  }
   if (!response.ok) {
     throw new Error(`Failed to reset data (${response.status})`);
   }

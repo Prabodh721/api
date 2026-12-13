@@ -102,6 +102,8 @@ export default function App() {
       const result = await sendApiDataRequest({ userId: targetUser });
       recordClientCall(result);
       await refreshBackendState(targetUser);
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : "Request failed.");
     } finally {
       setIsSending(false);
     }
@@ -113,6 +115,8 @@ export default function App() {
       const result = await sendApiDataRequest({ omitHeader: true });
       recordClientCall(result);
       await refreshBackendState();
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : "Request failed.");
     } finally {
       setIsSending(false);
     }
@@ -132,6 +136,8 @@ export default function App() {
         }
       }
       await refreshBackendState();
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : "Request failed.");
     } finally {
       setIsSending(false);
     }
@@ -144,6 +150,8 @@ export default function App() {
       const result = await sendApiDataRequest({ userId: nextUserId });
       recordClientCall(result);
       await refreshBackendState(nextUserId);
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : "Request failed.");
     } finally {
       setIsSending(false);
     }
@@ -161,6 +169,8 @@ export default function App() {
         recordClientCall(r);
       }
       await refreshBackendState();
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : "Request failed.");
     } finally {
       setIsSending(false);
     }
@@ -173,6 +183,8 @@ export default function App() {
       setLastResponse(null);
       setRecentCalls([]);
       await refreshBackendState();
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : "Reset failed.");
     } finally {
       setIsResetting(false);
     }
