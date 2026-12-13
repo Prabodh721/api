@@ -1,6 +1,7 @@
 import type {
   ApiCallRecord,
   ApiDataPayload,
+  DeployCheckResponse,
   MonitorResponse,
   SourceFileEntry,
   UserStatusResponse,
@@ -90,4 +91,12 @@ export async function fetchSourceFiles(): Promise<SourceFileEntry[]> {
   }
   const data = (await response.json()) as { files: SourceFileEntry[] };
   return data.files;
+}
+
+export async function fetchDeployCheck(): Promise<DeployCheckResponse> {
+  const response = await fetch("/api/deploy-check", { cache: "no-store" });
+  if (!response.ok) {
+    throw new Error(`Failed to verify deployment files (${response.status})`);
+  }
+  return (await response.json()) as DeployCheckResponse;
 }

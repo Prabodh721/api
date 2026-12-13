@@ -1,4 +1,4 @@
-export type ActiveTab = "dashboard" | "demo" | "database" | "code";
+export type ActiveTab = "dashboard" | "demo" | "database" | "code" | "vercel";
 
 export interface ApiDataPayload {
   status: "success" | "error";
@@ -108,4 +108,23 @@ export interface MonitorResponse {
 export interface SourceFileEntry {
   name: string;
   content: string;
+}
+
+export interface DeployCheckResponse {
+  checkedAt: string;
+  dependencies: {
+    vite: string;
+    esbuild: string;
+    tailwindVite: string;
+    reactPlugin: string;
+    tsx: string;
+  };
+  checks: {
+    vercelConfigPresent: boolean;
+    pythonEntrypointPresent: boolean;
+    requirementsPresent: boolean;
+    lockfilePresent: boolean;
+    hasLegacyConflicts: boolean;
+  };
+  manifests: SourceFileEntry[];
 }

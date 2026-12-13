@@ -13,6 +13,7 @@ const NAV_ITEMS: { id: ActiveTab; label: string }[] = [
   { id: "demo", label: "Live Demo Mode" },
   { id: "database", label: "Database Monitor" },
   { id: "code", label: "Code & Setup" },
+  { id: "vercel", label: "Vercel Deploy" },
 ];
 
 export function HeaderBar({

@@ -10,6 +10,7 @@ import { DashboardView } from "./components/DashboardView";
 import { DatabaseMonitorView } from "./components/DatabaseMonitorView";
 import { HeaderBar } from "./components/HeaderBar";
 import { LiveDemoView } from "./components/LiveDemoView";
+import { VercelDeployView } from "./components/VercelDeployView";
 import type {
   ActiveTab,
   ApiCallRecord,
@@ -220,6 +221,8 @@ export default function App() {
         )}
 
         {activeTab === "code" && <CodeSetupView />}
+
+        {activeTab === "vercel" && <VercelDeployView />}
       </main>
 
       <footer className="border-t border-slate-800/70 bg-[#090D16] py-5">

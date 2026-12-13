@@ -143,6 +143,65 @@ async function bootstrap(): Promise<void> {
     res.json({ files });
   });
 
+  // Serve read-only deployment readiness and manifest inspection
+  app.get("/api/deploy-check", (_req, res) => {
+    const manifestNames = [
+      "package.json",
+      "vercel.json",
+      "requirements.txt",
+      "api/index.py",
+    ] as const;
+
+    const manifests = manifestNames.map((name) => {
+      const fullPath = path.resolve(ROOT_DIR, name);
+      const content = fs.existsSync(fullPath) ? fs.readFileSync(fullPath, "utf8") : "";
+      return { name, content };
+    });
+
+    const pkgRaw = manifests[0]?.content || "{}";
+    let pkg: {
+      dependencies?: Record<string, string>;
+      devDependencies?: Record<string, string>;
+    } = {};
+    try {
+      pkg = JSON.parse(pkgRaw);
+    } catch {
+      pkg = {};
+    }
+
+    const deps = pkg.dependencies ?? {};
+    const devDeps = pkg.devDependencies ?? {};
+    const viteVer = deps.vite ?? "missing";
+    const tailwindViteVer = deps["@tailwindcss/vite"] ?? "missing";
+    const reactPluginVer = deps["@vitejs/plugin-react"] ?? "missing";
+    const esbuildVer = devDeps.esbuild ?? deps.esbuild ?? "transitive";
+    const tsxVer = devDeps.tsx ?? "missing";
+
+    const hasLegacyConflicts =
+      esbuildVer.includes("0.25") ||
+      viteVer.includes("8.3.0") ||
+      tailwindViteVer.includes("4.3.3");
+
+    res.json({
+      checkedAt: new Date().toISOString(),
+      dependencies: {
+        vite: viteVer,
+        esbuild: esbuildVer,
+        tailwindVite: tailwindViteVer,
+        reactPlugin: reactPluginVer,
+        tsx: tsxVer,
+      },
+      checks: {
+        vercelConfigPresent: fs.existsSync(path.resolve(ROOT_DIR, "vercel.json")),
+        pythonEntrypointPresent: fs.existsSync(path.resolve(ROOT_DIR, "api/index.py")),
+        requirementsPresent: fs.existsSync(path.resolve(ROOT_DIR, "requirements.txt")),
+        lockfilePresent: fs.existsSync(path.resolve(ROOT_DIR, "package-lock.json")),
+        hasLegacyConflicts,
+      },
+      manifests,
+    });
+  });
+
   // Proxy all other /api/* traffic straight to the Python + SQLite backend
   app.use("/api", proxyToPython);
 

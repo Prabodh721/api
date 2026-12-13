@@ -131,6 +131,62 @@ def api_source_files():
     return jsonify(files=files), 200
 
 
+@app.route("/api/deploy-check", methods=["GET"])
+def api_deploy_check():
+    import datetime
+    import json
+
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    manifest_names = ("package.json", "vercel.json", "requirements.txt", "api/index.py")
+    manifests = []
+    for name in manifest_names:
+        path = os.path.join(base_dir, name)
+        content = ""
+        if os.path.isfile(path):
+            with open(path, "r", encoding="utf-8") as f:
+                content = f.read()
+        manifests.append({"name": name, "content": content})
+
+    pkg = {}
+    try:
+        pkg = json.loads(manifests[0]["content"] or "{}")
+    except Exception:
+        pkg = {}
+
+    deps = pkg.get("dependencies", {})
+    dev_deps = pkg.get("devDependencies", {})
+    vite_ver = deps.get("vite", "missing")
+    tailwind_vite_ver = deps.get("@tailwindcss/vite", "missing")
+    react_plugin_ver = deps.get("@vitejs/plugin-react", "missing")
+    esbuild_ver = dev_deps.get("esbuild") or deps.get("esbuild") or "transitive"
+    tsx_ver = dev_deps.get("tsx", "missing")
+
+    has_legacy = (
+        "0.25" in esbuild_ver
+        or "8.3.0" in vite_ver
+        or "4.3.3" in tailwind_vite_ver
+    )
+
+    return jsonify(
+        checkedAt=datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        dependencies={
+            "vite": vite_ver,
+            "esbuild": esbuild_ver,
+            "tailwindVite": tailwind_vite_ver,
+            "reactPlugin": react_plugin_ver,
+            "tsx": tsx_ver,
+        },
+        checks={
+            "vercelConfigPresent": os.path.isfile(os.path.join(base_dir, "vercel.json")),
+            "pythonEntrypointPresent": os.path.isfile(os.path.join(base_dir, "api/index.py")),
+            "requirementsPresent": os.path.isfile(os.path.join(base_dir, "requirements.txt")),
+            "lockfilePresent": os.path.isfile(os.path.join(base_dir, "package-lock.json")),
+            "hasLegacyConflicts": has_legacy,
+        },
+        manifests=manifests,
+    ), 200
+
+
 @app.route("/", defaults={"path": ""})
 @app.route("/<path:path>")
 def serve_frontend(path):

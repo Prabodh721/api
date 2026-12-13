@@ -6,7 +6,7 @@
   "outputDirectory": "dist",
   "functions": {
     "api/index.py": {
-      "includeFiles": "{app.py,rate_limiter.py,requirements.txt,README.md}"
+      "includeFiles": "{app.py,rate_limiter.py,requirements.txt,README.md,package.json,vercel.json}"
     }
   },
   "rewrites": [
