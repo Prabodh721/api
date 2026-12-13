@@ -394,19 +394,24 @@ export function LiveDemoView({
 
           {/* Latest Response Card */}
           {lastResponse ? (
-            <div className="rounded-lg border border-slate-800 bg-[#070B12] p-4 space-y-3">
+            <div
+              key={lastResponse.localId}
+              className="animate-live-arrive rounded-lg border border-slate-800 bg-[#070B12] p-4 space-y-3"
+            >
               <div className="flex items-center justify-between">
                 <span
-                  className={`inline-flex items-center gap-1.5 font-mono text-xs font-semibold ${
+                  className={`inline-flex items-center gap-2 font-mono text-xs font-semibold ${
                     lastResponse.statusCode === 200
                       ? "text-emerald-400"
-                      : "text-rose-400"
+                      : lastResponse.statusCode === 429
+                        ? "text-rose-400"
+                        : "text-amber-400"
                   }`}
                 >
                   {lastResponse.statusCode === 200 ? (
-                    <CheckCircle2 className="h-4 w-4" />
+                    <CheckCircle2 className="h-4 w-4 animate-live-pulse" />
                   ) : (
-                    <ShieldAlert className="h-4 w-4" />
+                    <ShieldAlert className="h-4 w-4 animate-live-pulse" />
                   )}
                   HTTP {lastResponse.statusCode} {lastResponse.statusText}
                 </span>

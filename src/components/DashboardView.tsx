@@ -433,9 +433,14 @@ export function DashboardView({
           {lastResponse && statusBanner ? (
             <div className="space-y-4 flex-1 flex flex-col">
               {/* Status Banner */}
-              <div className={`flex items-center justify-between gap-3 rounded-lg border px-4 py-3 ${statusBanner.containerClass}`}>
+              <div
+                key={lastResponse.localId}
+                className={`animate-live-arrive flex items-center justify-between gap-3 rounded-lg border px-4 py-3 ${statusBanner.containerClass}`}
+              >
                 <div className="flex items-center gap-2.5">
-                  <statusBanner.Icon className="h-5 w-5 shrink-0" />
+                  <span className="relative flex h-5 w-5 items-center justify-center shrink-0">
+                    <statusBanner.Icon className="h-5 w-5 animate-live-pulse" />
+                  </span>
                   <span className="font-mono text-sm font-semibold">{statusBanner.label}</span>
                 </div>
                 <span className="font-mono text-xs tabular-nums">
