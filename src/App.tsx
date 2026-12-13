@@ -18,8 +18,23 @@ import type {
   UserStatusResponse,
 } from "./types/rateLimit";
 
+const VALID_TABS: readonly ActiveTab[] = ["dashboard", "demo", "database", "code", "vercel"];
+
+function getInitialTab(): ActiveTab {
+  const params = new URLSearchParams(window.location.search);
+  const queryTab = params.get("tab");
+  if (queryTab && VALID_TABS.includes(queryTab as ActiveTab)) {
+    return queryTab as ActiveTab;
+  }
+  const hashTab = window.location.hash.replace(/^#/, "");
+  if (hashTab && VALID_TABS.includes(hashTab as ActiveTab)) {
+    return hashTab as ActiveTab;
+  }
+  return "dashboard";
+}
+
 export default function App() {
-  const [activeTab, setActiveTab] = useState<ActiveTab>("dashboard");
+  const [activeTab, setActiveTabState] = useState<ActiveTab>(getInitialTab);
   const [activeUserId, setActiveUserId] = useState<string>("user1");
   const [userStatus, setUserStatus] = useState<UserStatusResponse | null>(null);
   const [monitorData, setMonitorData] = useState<MonitorResponse | null>(null);
@@ -29,6 +44,11 @@ export default function App() {
   const [isResetting, setIsResetting] = useState(false);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [nowSec, setNowSec] = useState<number>(() => Date.now() / 1000);
+
+  const setActiveTab = useCallback((tab: ActiveTab) => {
+    setActiveTabState(tab);
+    window.history.replaceState(null, "", `#${tab}`);
+  }, []);
 
   // Sync live clock at 4Hz for crisp countdown timers and sliding window movement
   useEffect(() => {

@@ -52,16 +52,25 @@ function startPythonBackend(): void {
 function waitForPythonReady(retries = 25, delayMs = 120): Promise<void> {
   return new Promise((resolve, reject) => {
     const attempt = (remaining: number) => {
-      const req = http.get(`http://127.0.0.1:${PYTHON_PORT}/api/health`, (res) => {
-        res.resume();
-        if (res.statusCode && res.statusCode < 500) {
-          resolve();
-        } else if (remaining > 0) {
-          setTimeout(() => attempt(remaining - 1), delayMs);
-        } else {
-          reject(new Error("Python backend health check failed"));
-        }
-      });
+      const req = http.get(
+        {
+          hostname: "127.0.0.1",
+          port: PYTHON_PORT,
+          path: "/api/health",
+          agent: false,
+          headers: { connection: "close" },
+        },
+        (res) => {
+          res.resume();
+          if (res.statusCode && res.statusCode < 500) {
+            resolve();
+          } else if (remaining > 0) {
+            setTimeout(() => attempt(remaining - 1), delayMs);
+          } else {
+            reject(new Error("Python backend health check failed"));
+          }
+        },
+      );
       req.on("error", () => {
         if (remaining > 0) {
           setTimeout(() => attempt(remaining - 1), delayMs);
@@ -81,10 +90,12 @@ function proxyToPython(req: express.Request, res: express.Response): void {
 
   const forwardHeaders: Record<string, string | string[]> = {};
   for (const [key, value] of Object.entries(req.headers)) {
-    if (value !== undefined && key.toLowerCase() !== "host") {
+    const lower = key.toLowerCase();
+    if (value !== undefined && lower !== "host" && lower !== "connection" && lower !== "keep-alive") {
       forwardHeaders[key] = value;
     }
   }
+  forwardHeaders.connection = "close";
 
   const proxyReq = http.request(
     {
@@ -92,21 +103,33 @@ function proxyToPython(req: express.Request, res: express.Response): void {
       port: PYTHON_PORT,
       path: req.originalUrl,
       method: req.method,
+      agent: false,
       headers: forwardHeaders,
     },
     (proxyRes) => {
       res.status(proxyRes.statusCode ?? 502);
       for (const [key, value] of Object.entries(proxyRes.headers)) {
-        if (value !== undefined) {
+        if (value !== undefined && key.toLowerCase() !== "connection") {
           res.setHeader(key, value);
         }
       }
+      proxyRes.on("error", () => {
+        if (!res.writableEnded) {
+          res.end();
+        }
+      });
       proxyRes.pipe(res);
     },
   );
 
+  res.on("close", () => {
+    if (!res.writableEnded) {
+      proxyReq.destroy();
+    }
+  });
+
   proxyReq.on("error", (err) => {
-    if (!res.headersSent) {
+    if (!res.headersSent && !res.destroyed) {
       res.status(502).json({
         status: "error",
         message: `Python rate limiter unavailable: ${err.message}`,

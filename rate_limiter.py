@@ -25,7 +25,9 @@ USER_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 def get_connection():
     """Open SQLite connection with manual transaction control for concurrency safety."""
-    return sqlite3.connect(DB_FILE, timeout=15.0, isolation_level=None)
+    conn = sqlite3.connect(DB_FILE, timeout=30.0, isolation_level=None)
+    conn.execute("PRAGMA busy_timeout=15000")
+    return conn
 
 
 def init_db():
@@ -158,6 +160,12 @@ def log_bad_request(raw_user_id, method="GET", endpoint="/api/data"):
             (label[:64], method, endpoint, 400, "BAD_REQUEST", 0, 0, 0, now),
         )
         conn.execute("COMMIT")
+    except Exception:
+        try:
+            conn.execute("ROLLBACK")
+        except Exception:
+            pass
+        raise
     finally:
         conn.close()
 
@@ -175,6 +183,12 @@ def get_user_status(user_id):
             (user_id, cutoff),
         ).fetchall()
         conn.execute("COMMIT")
+    except Exception:
+        try:
+            conn.execute("ROLLBACK")
+        except Exception:
+            pass
+        raise
     finally:
         conn.close()
 
@@ -233,6 +247,12 @@ def get_monitor_data():
             "GROUP BY user_id ORDER BY last_ts DESC"
         ).fetchall()
         conn.execute("COMMIT")
+    except Exception:
+        try:
+            conn.execute("ROLLBACK")
+        except Exception:
+            pass
+        raise
     finally:
         conn.close()
 
@@ -332,7 +352,17 @@ def reset_db():
         conn.execute("BEGIN IMMEDIATE")
         conn.execute("DELETE FROM requests")
         conn.execute("DELETE FROM audit_log")
-        conn.execute("DELETE FROM sqlite_sequence WHERE name IN ('requests', 'audit_log')")
+        has_seq = conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='sqlite_sequence'"
+        ).fetchone()
+        if has_seq:
+            conn.execute("DELETE FROM sqlite_sequence WHERE name IN ('requests', 'audit_log')")
         conn.execute("COMMIT")
+    except Exception:
+        try:
+            conn.execute("ROLLBACK")
+        except Exception:
+            pass
+        raise
     finally:
         conn.close()
