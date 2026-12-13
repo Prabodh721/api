@@ -4,7 +4,20 @@ import re
 import sqlite3
 import time
 
-DB_FILE = os.environ.get("RATE_LIMIT_DB", "rate_limit.db")
+def _resolve_db_file():
+    explicit = os.environ.get("RATE_LIMIT_DB")
+    if explicit:
+        return explicit
+    if os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"):
+        return "/tmp/rate_limit.db"
+    local_path = os.path.abspath("rate_limit.db")
+    parent_dir = os.path.dirname(local_path) or "."
+    if not os.access(parent_dir, os.W_OK):
+        return "/tmp/rate_limit.db"
+    return "rate_limit.db"
+
+
+DB_FILE = _resolve_db_file()
 MAX_REQUESTS = 5        # Allowed requests per user in the rolling window
 WINDOW_SECONDS = 60     # Rolling time window in seconds
 USER_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
@@ -19,7 +32,10 @@ def init_db():
     """Create the requests and audit_log tables if they do not exist."""
     conn = get_connection()
     try:
-        conn.execute("PRAGMA journal_mode=WAL")
+        try:
+            conn.execute("PRAGMA journal_mode=WAL")
+        except sqlite3.OperationalError:
+            pass
         conn.execute(
             "CREATE TABLE IF NOT EXISTS requests ("
             "id INTEGER PRIMARY KEY AUTOINCREMENT, "

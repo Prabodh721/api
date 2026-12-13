@@ -98,3 +98,14 @@ Open **`http://127.0.0.1:5000`** in your browser to view the live dashboard, or 
    ```bash
    curl -i http://127.0.0.1:5000/api/data
    ```
+
+---
+
+## Deploying to Vercel
+
+This project includes `vercel.json` and `api/index.py` so you can deploy both the Vite dashboard and Flask API to Vercel:
+
+1. Push the repository to GitHub (or install Vercel CLI with `npm i -g vercel`).
+2. Import the repository in **vercel.com** (or run `vercel --prod`). Vercel automatically runs `npm run build` for `dist/` and deploys `api/index.py` with `requirements.txt` (`Flask>=3.0.0`).
+3. **Important SQLite Note:** Vercel serverless functions use an ephemeral `/tmp/rate_limit.db` storage layer per container instance. For live college viva presentations where persistent single-instance `rate_limit.db` is expected, running `python app.py` locally (or on a stateful host like Render/Railway) is recommended.
+

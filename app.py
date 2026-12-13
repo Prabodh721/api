@@ -116,6 +116,21 @@ def api_health():
     return jsonify(status="ok", engine="Flask + SQLite (rate_limit.db)"), 200
 
 
+@app.route("/api/source-files", methods=["GET"])
+def api_source_files():
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    allowed = ("app.py", "rate_limiter.py", "requirements.txt", "README.md")
+    files = []
+    for name in allowed:
+        path = os.path.join(base_dir, name)
+        content = ""
+        if os.path.isfile(path):
+            with open(path, "r", encoding="utf-8") as f:
+                content = f.read()
+        files.append({"name": name, "content": content})
+    return jsonify(files=files), 200
+
+
 @app.route("/", defaults={"path": ""})
 @app.route("/<path:path>")
 def serve_frontend(path):
