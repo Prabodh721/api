@@ -1,0 +1,6 @@
+{
+  "name": "API Rate Limiting Service",
+  "description": "Rolling 60-second API rate limiting service with Python, Flask, SQLite, live multi-user testing, database monitoring, and presentation mode.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
